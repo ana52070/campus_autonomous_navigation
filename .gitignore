@@ -1,0 +1,27 @@
+# ROS2 colcon build artifacts
+**/build/
+**/install/
+**/log/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs and data dumps
+*.csv
+!**/README*.csv
+
+# Local config overrides
+.claude/settings.local.json

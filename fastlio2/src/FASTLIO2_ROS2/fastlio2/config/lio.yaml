@@ -1,0 +1,35 @@
+imu_topic: /livox/imu
+lidar_topic: /livox/lidar
+body_frame: base_link
+world_frame: odom
+print_time_cost: true
+
+# ── 点云降采样 (减少输入点数) ──────────────────────
+lidar_filter_num: 10          # 原来6→10, 每10个点取1个
+lidar_min_range: 0.5
+lidar_max_range: 20.0         # 原来30→20m, 减少远处噪声点
+scan_resolution: 0.3          # 原来0.15→0.3, 体素降采样更粗
+map_resolution: 0.5           # 原来0.3→0.5, 地图分辨率降低
+
+# ── 地图大小限制 (ikd-Tree 性能关键) ──────────────
+cube_len: 100                 # 原来300→100m, 缩小地图边界框
+det_range: 30                 # 原来60→30m, 缩小检测范围
+move_thresh: 1.5
+
+# ── IESKF 迭代 (减少计算量) ────────────────────────
+na: 0.01
+ng: 0.01
+nba: 0.0001
+nbg: 0.0001
+
+imu_init_num: 20
+near_search_num: 3            # 原来5→3, 最近邻搜索点数减半
+ieskf_max_iter: 3             # 原来5→3, 最大迭代次数减少
+
+gravity_align: true
+esti_il: false
+
+r_il: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+t_il: [-0.011, -0.02329, 0.04412]
+
+lidar_cov_inv: 1000.0

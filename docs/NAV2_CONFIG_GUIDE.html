@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nav2 配置文件完全注释 — nav2_params.yaml 学习指南</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1a1a2e; --muted: #6b7280; --border: #e5e7eb;
+    --code-bg: #f8fafc; --num: #9ca3af;
+    --key: #0369a1; --val: #b45309; --str: #059669; --bool: #7c3aed; --comment: #0891b2;
+    --accent: #2563eb; --warn: #d97706; --danger: #dc2626; --success: #059669;
+    --block-local: #eff6ff; --block-global: #f0fdf4;
+    --block-controller: #fffbeb; --block-behavior: #fdf2f8;
+    --block-bt: #faf5ff; --block-smoother: #ecfdf5;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; font-size: 15px; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", "Noto Sans", sans-serif;
+    color: var(--fg); background: var(--bg); line-height: 1.75;
+    max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem 6rem;
+  }
+
+  h1 { font-size: 2rem; margin-bottom: 0.2rem; letter-spacing: -0.03em; }
+  h2 { font-size: 1.4rem; margin: 2.5rem 0 0.8rem; padding: 0.5rem 0 0.4rem; border-bottom: 2px solid var(--border); }
+  h3 { font-size: 1.1rem; margin: 1.6rem 0 0.5rem; }
+
+  header { padding: 2rem 0 1.5rem; border-bottom: 3px solid var(--fg); margin-bottom: 1.5rem; }
+  header .subtitle { color: var(--muted); font-size: 1rem; margin-top: 0.3rem; }
+  header .file { font-family: monospace; color: var(--accent); font-size: 0.9rem; }
+
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* ── TOC ── */
+  nav.toc { background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px; padding: 1.2rem 1.5rem; margin: 1.5rem 0; }
+  nav.toc h3 { margin-top: 0; font-size: 1rem; }
+  nav.toc ul { padding-left: 1.4rem; columns: 2; column-gap: 2rem; font-size: 0.85rem; }
+  nav.toc li { margin: 0.15rem 0; }
+
+  /* ── Config Block ── */
+  .config-block {
+    margin: 1.2rem 0; border: 1px solid var(--border); border-radius: 6px; overflow: hidden;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+  .config-block .header {
+    padding: 0.6rem 1rem; font-weight: 600; font-size: 0.85rem;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .config-block .header .badge {
+    font-size: 0.7rem; padding: 0.2em 0.6em; border-radius: 99px; font-weight: 500; text-transform: uppercase;
+  }
+
+  /* color themes per node type */
+  .block-local      .header { background: #eff6ff; color: #1e40af; }
+  .block-local      .header .badge { background: #dbeafe; color: #1e40af; }
+  .block-global     .header { background: #f0fdf4; color: #166534; }
+  .block-global     .header .badge { background: #dcfce7; color: #166534; }
+  .block-controller .header { background: #fffbeb; color: #92400e; }
+  .block-controller .header .badge { background: #fef3c7; color: #92400e; }
+  .block-behavior   .header { background: #fdf2f8; color: #9d174d; }
+  .block-behavior   .header .badge { background: #fce7f3; color: #9d174d; }
+  .block-bt         .header { background: #faf5ff; color: #6b21a8; }
+  .block-bt         .header .badge { background: #ede9fe; color: #6b21a8; }
+  .block-smoother   .header { background: #ecfdf5; color: #065f46; }
+  .block-smoother   .header .badge { background: #d1fae5; color: #065f46; }
+  .block-misc       .header { background: #f9fafb; color: #374151; }
+  .block-misc       .header .badge { background: #f3f4f6; color: #374151; }
+
+  .config-block .body { padding: 0.8rem 1rem; background: var(--code-bg); }
+
+  /* ── Annotated YAML lines ── */
+  .line-group { margin-bottom: 1rem; }
+  .line-group:last-child { margin-bottom: 0; }
+  .yaml-line {
+    display: flex; font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", "SF Mono", "Consolas", monospace;
+    font-size: 0.8rem; line-height: 1.65;
+  }
+  .yaml-line .ln { width: 2.8rem; flex-shrink: 0; text-align: right; padding-right: 0.8rem; color: var(--num); user-select: none; }
+  .yaml-line .code { white-space: pre; flex: 1; }
+
+  /* syntax colors in YAML */
+  .sy-key    { color: var(--key); font-weight: 500; }
+  .sy-val    { color: var(--val); }
+  .sy-str    { color: var(--str); }
+  .sy-bool   { color: var(--bool); }
+  .sy-comment{ color: var(--comment); font-style: italic; }
+
+  /* annotation */
+  .annotation {
+    margin-left: 3.6rem; padding: 0.2rem 0.6rem 0.2rem 0.8rem;
+    border-left: 3px solid var(--accent); font-size: 0.8rem; color: var(--muted);
+    margin-bottom: 0.3rem;
+  }
+  .annotation strong { color: var(--fg); }
+  .annotation.warn  { border-left-color: var(--warn); }
+  .annotation.danger{ border-left-color: var(--danger); }
+  .annotation.tip   { border-left-color: var(--success); }
+
+  /* section annotation */
+  .section-note {
+    background: #fffbeb; border: 1px solid #fcd34d; border-radius: 4px;
+    padding: 0.6rem 0.9rem; margin: 0.8rem 0; font-size: 0.83rem;
+  }
+  .section-note strong { color: #92400e; }
+
+  /* ── Key insight box ── */
+  .insight {
+    background: #eff6ff; border: 1px solid #93c5fd; border-radius: 6px;
+    padding: 0.9rem 1.1rem; margin: 1rem 0; font-size: 0.85rem;
+  }
+  .insight .insight-title { font-weight: 700; color: var(--accent); margin-bottom: 0.3rem; }
+
+  /* ── Print ── */
+  @media print {
+    body { max-width: none; padding: 0.4in; font-size: 10pt; }
+    h2 { page-break-before: always; }
+    .config-block { page-break-inside: avoid; }
+    nav.toc { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Nav2 参数配置完全注释</h1>
+  <p class="subtitle">逐行解读 <code>nav2_params.yaml</code> — 理解每个参数的含义、作用和本项目中的调优理由</p>
+  <p class="file">📄 源文件: carplanning_code/src/config/nav2_params.yaml &middot; ROS2 Humble &middot; Intel N100 &middot; STVL 3D Costmap</p>
+</header>
+
+<nav class="toc">
+  <h3>📑 目录</h3>
+  <ul>
+    <li><a href="#overview">0. 文件总览</a></li>
+    <li><a href="#amcl">1. AMCL (自适应蒙特卡洛定位)</a></li>
+    <li><a href="#bt">2. BT Navigator (行为树导航器)</a></li>
+    <li><a href="#controller">3. Controller Server (DWB 局部规划器)</a></li>
+    <li><a href="#local_costmap">4. Local Costmap (局部代价地图)</a></li>
+    <li><a href="#global_costmap">5. Global Costmap (全局代价地图)</a></li>
+    <li><a href="#stvl">6. STVL 插件详解</a></li>
+    <li><a href="#planner">7. Planner Server (全局规划器)</a></li>
+    <li><a href="#smoother">8. Smoother Server (路径平滑器)</a></li>
+    <li><a href="#behavior">9. Behavior Server (行为/恢复)</a></li>
+    <li><a href="#velocity">10. Velocity Smoother (速度平滑器)</a></li>
+    <li><a href="#misc">11. 其余节点</a></li>
+    <li><a href="#summary">12. 总结: 本配置的设计思路</a></li>
+  </ul>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<h2 id="overview">0. 文件总览 / Overview</h2>
+
+<div class="insight">
+  <div class="insight-title">💡 这个文件是什么？</div>
+  <p><code>nav2_params.yaml</code> 是 Nav2 导航栈的<strong>总配置文件</strong>。在一个典型的 Nav2 部署中，所有导航相关节点 (planner、controller、costmap、behavior tree、smoother 等) 的参数都集中在这个 YAML 文件中。启动时通过 <code>navigation_launch.py</code> 的 <code>params_file</code> 参数加载。</p>
+</div>
+
+<div class="insight">
+  <div class="insight-title">🏗️ 本配置的核心特征</div>
+  <ul>
+    <li><strong>代价地图引擎</strong>: 使用 STVL (SpatioTemporalVoxelLayer) 3D 插件替代标准 2D VoxelLayer</li>
+    <li><strong>全局规划器</strong>: Navfn (Dijkstra / A*)</li>
+    <li><strong>局部控制器</strong>: DWB (Dynamic Window Approach 的改进版)</li>
+    <li><strong>速度限制</strong>: max 0.26 m/s (低速园区场景)</li>
+    <li><strong>平台</strong>: Intel N100 (x86_64)，参数已针对实时性能优化</li>
+    <li><strong>AMCL</strong>: 已配置但<strong>实际未使用</strong> (当前用 FAST-LIO2 定位)</li>
+  </ul>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<h2 id="amcl">1. AMCL — 自适应蒙特卡洛定位</h2>
+
+<div class="config-block block-misc">
+<div class="header"><span>amcl (Adaptive Monte Carlo Localization)</span><span class="badge">未使用</span></div>
+<div class="body">
+
+<div class="section-note">
+  <strong>⚠️ 重要</strong>: AMCL 需要激光雷达的 LaserScan 话题作为输入 (参数 <code>scan_topic: scan</code>)。本项目使用 Livox Mid-360 3D LiDAR，输出 PointCloud2，且定位由 FAST-LIO2 完成，因此 <strong>AMCL 在本系统中不启动</strong>。此配置保留用于可能的 2D LiDAR 降级方案或仿真场景。
+</div>
+
+<div class="line-group">
+  <div class="yaml-line"><span class="ln">1-3</span><span class="code"><span class="sy-key">amcl</span>:<br>  <span class="sy-key">ros__parameters</span>:<br>    <span class="sy-key">use_sim_time</span>: <span class="sy-bool">false</span></span></div>
+  <div class="annotation"><strong>use_sim_time: false</strong> — 使用系统实时时钟 (wall clock)，而非 Gazebo 的 /clock 话题。硬件部署必须为 false。</div>
+</div>
+
+<div class="line-group">
+  <div class="yaml-line"><span class="ln">4-8</span><span class="code">    <span class="sy-key">alpha1</span>: <span class="sy-val">0.2</span>  <span class="sy-comment"># 旋转运动 → 旋转噪声</span><br>    <span class="sy-key">alpha2</span>: <span class="sy-val">0.2</span>  <span class="sy-comment"># 平移运动 → 旋转噪声</span><br>    <span class="sy-key">alpha3</span>: <span class="sy-val">0.2</span>  <span class="sy-comment"># 平移运动 → 平移噪声</span><br>    <span class="sy-key">alpha4</span>: <span class="sy-val">0.2</span>  <span class="sy-comment"># 旋转运动 → 平移噪声</span><br>    <span class="sy-key">alpha5</span>: <span class="sy-val">0.2</span>  <span class="sy-comment"># 额外的旋转噪声 (仅 DifferentialMotionModel)</span></span></div>
+  <div class="annotation"><strong>运动模型噪声参数</strong>。alpha1-alpha5 控制粒子滤波器中每个粒子在预测步骤 (motion update) 中注入多少随机噪声。值越大 → 粒子散布越广 → 更能容忍里程计误差，但定位精度下降。0.2 是适中值，适合差速底盘。</div>
+</div>
+
+<div class="line-group">
+  <div class="yaml-line"><span class="ln">9</span><span class="code">    <span class="sy-key">base_frame_id</span>: <span class="sy-str">"base_footprint"</span></span></div>
+  <div class="annotation"><strong>机器人基座坐标系</strong>。AMCL 在 base_footprint 和 odom 之间计算变换。注意这里用的是 base_footprint (地面投影)，不是 base_link (几何中心)。</div>
+</div>
+
+<div class="line-group">
+  <div class="yaml-line"><span class="ln">10-12</span><span class="code">    <span class="sy-key">beam_skip_distance</span>: <span class="sy-val">0.5</span><br>    <span class="sy-key">beam_skip_error_threshold</span>: <span class="sy-val">0.9</span><br>    <span class="sy-key">beam_skip_threshold</span>: <span class="sy-val">0.3</span></span></div>
+  <div class="annotation"><strong>光束跳帧 (beam skipping)</strong> — 为减少计算量，跳过部分激光束。但 <code>do_beamskip: false</code> 所以这些参数实际不生效。</div>
+</div>
+
+<div class="line-group">
+  <div class="yaml-line"><span class="ln">13-19</span><span class="code">    <span class="sy-key">do_beamskip</span>: <span class="sy-bool">false</span>  <span class="sy-comment"># 不跳帧，使用全部激光束</span><br>    <span class="sy-key">global_frame_id</span>: <span class="sy-str">"map"</span><br>    <span class="sy-key">lambda_short</span>: <span class="sy-val">0.1</span>  <span class="sy-comment"># 短距离测量衰减因子</span><br>    <span class="sy-key">laser_likelihood_max_dist</span>: <span class="sy-val">2.0</span>  <span class="sy-comment"># 似然场最大计算距离 (m)</span><br>    <span class="sy-key">laser_max_range</span>: <span class="sy-val">100.0</span>  <span class="sy-comment"># 激光最大有效距离</span><br>    <span class="sy-key">laser_min_range</span>: <span class="sy-val">-1.0</span>  <span class="sy-comment"># -1 表示不设下限</span><br>    <span class="sy-key">laser_model_type</span>: <span class="sy-str">"likelihood_field"</span>  <span class="sy-comment"># 似然场模型 (计算效率最高)</span></span></div>
+  <div class="annotation"><strong>laser_model_type: likelihood_field</strong> — 三种可选模型中最快的一种 (另两种: beam 模型精度高但慢, likelihood_field_prob 是概率版本)。似然场将激光点投影到地图上预先计算的距离场中查表，O(1) 复杂度。适合实时性要求高的场景。</div>
+</div>
+
+<div class="line-group">
+  <div class="yaml-line"><span class="ln">20-28</span><span class="code">    <span class="sy-key">max_beams</span>: <span class="sy-val">60</span>    <span class="sy-comment"># 均匀采样后使用的激光束数</span><br>    <span class="sy-key">max_particles</span>: <span class="sy-val">2000</span> <span class="sy-comment"># 粒子数上限</span><br>    <span class="sy-key">min_particles</span>: <span class="sy-val">500</span>  <span class="sy-comment"># 粒子数下限</span><br>    <span class="sy-key">odom_frame_id</span>: <span class="sy-str">"odom"</span><br>    <span class="sy-key">pf_err</span>: <span class="sy-val">0.05</span>   <span class="sy-comment"># KLD 采样误差阈值</span><br>    <span class="sy-key">pf_z</span>: <span class="sy-val">0.99</span>    <span class="sy-comment"># KLD 采样置信度 (1-pf_z 是失败概率)</span><br>    <span class="sy-key">recovery_alpha_fast</span>: <span class="sy-val">0.0</span>  <span class="sy-comment"># 快速恢复噪声 (0=禁用)</span><br>    <span class="sy-key">recovery_alpha_slow</span>: <span class="sy-val">0.0</span>  <span class="sy-comment"># 慢速恢复噪声 (0=禁用)</span></span></div>
+  <div class="annotation">
+    <strong>KLD 采样 (Kullback-Leibler Divergence Sampling)</strong>: AMCL 的自适应核心。不用固定粒子数，而是根据当前不确定度动态调整。<br>
+    • <code>pf_err=0.05</code>: 当粒子分布与实际后验的 KLD 误差 < 5% 时停止重采样。<br>
+    • <code>max_particles=2000, min_particles=500</code>: 全局定位时需要更多粒子 (最多2000)，定位收敛后降到 500。<br>
+    • <code>recovery_alpha_*=0</code>: 禁用随机恢复噪声。机器人被绑架 (kidnapping) 后需要外部触发重定位，不会自动随机散布粒子。
+  </div>
+</div>
+
+<div class="line-group">
+  <div class="yaml-line"><span class="ln">29</span><span class="code">    <span class="sy-key">robot_model_type</span>: <span class="sy-str">"nav2_amcl::DifferentialMotionModel"</span></span></div>
+  <div class="annotation"><strong>差速运动模型</strong> — 适用于 X3 差速驱动底盘。另一种选项是 omnidirectional (全向/麦轮)。</div>
+</div>
+
+<div class="line-group">
+  <div class="yaml-line"><span class="ln">33-40</span><span class="code">    <span class="sy-key">transform_tolerance</span>: <span class="sy-val">1.0</span>   <span class="sy-comment"># TF 容忍时间 (s)</span><br>    <span class="sy-key">update_min_a</span>: <span class="sy-val">0.2</span>       <span class="sy-comment"># 触发更新的最小旋转 (rad)</span><br>    <span class="sy-key">update_min_d</span>: <span class="sy-val">0.25</span>      <span class="sy-comment"># 触发更新的最小平移 (m)</span><br>    <span class="sy-key">z_hit</span>: <span class="sy-val">0.5</span>            <span class="sy-comment"># 命中概率权重</span><br>    <span class="sy-key">z_max</span>: <span class="sy-val">0.05</span>           <span class="sy-comment"># 最大距离测量权重</span><br>    <span class="sy-key">z_rand</span>: <span class="sy-val">0.5</span>           <span class="sy-comment"># 随机测量权重</span><br>    <span class="sy-key">z_short</span>: <span class="sy-val">0.05</span>          <span class="sy-comment"># 短距离测量权重</span><br>    <span class="sy-key">scan_topic</span>: <span class="sy-str">scan</span>      <span class="sy-comment"># 激光话题 (⚠️ 本项目无此话题!)</span></span></div>
+  <div class="annotation">
+    <strong>update_min_a / update_min_d</strong>: 里程计累计变化量超过阈值时才触发一次滤波器更新。防止机器人静止时做无用计算。<br>
+    <strong>z_hit / z_rand / z_max / z_short</strong>: 测量模型的四个混合权重，和为 1。z_hit=0.5 + z_rand=0.5 意味着 50% 概率认为激光击中地图中已知障碍物，50% 概率认为是随机噪声。这是很保守的设置 (更信任里程计，不太信任激光匹配)。<br>
+    <strong class="danger">scan_topic: scan</strong> — 本项目使用 Livox 3D LiDAR 输出 PointCloud2，不存在 LaserScan 话题。这就是 AMCL 无法在当前系统运行的技术原因。
+  </div>
+</div>
+
+</div></div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<h2 id="bt">2. BT Navigator — 行为树导航器</h2>
+
+<div class="config-block block-bt">
+<div class="header"><span>bt_navigator (Behavior Tree Navigator)</span><span class="badge">核心</span></div>
+<div class="body">
+
+<div class="section-note">
+  <strong>🧠 行为树是什么？</strong> 行为树 (Behavior Tree) 是 Nav2 的任务编排引擎。它定义了导航任务的执行流程: 先做什么、遇到障碍怎么办、什么时候算到达。每个 "动作" (compute_path, follow_path, spin, backup...) 都是一个 BT 节点，行为树按 XML 定义将它们组合成完整的导航逻辑。
+</div>
+
+<div class="line-group">
+  <div class="yaml-line"><span class="ln">42-49</span><span class="code">  <span class="sy-key">bt_navigator</span>:<br>    <span class="sy-key">ros__parameters</span>:<br>      <span class="sy-key">global_frame</span>: <span class="sy-str">odom</span><br>      <span class="sy-key">robot_base_frame</span>: <span class="sy-str">base_link</span><br>      <span class="sy-key">odom_topic</span>: <span class="sy-str">/odom</span><br>      <span class="sy-key">bt_loop_duration</span>: <span class="sy-val">100</span>       <span class="sy-comment"># 行为树 tick 周期 (ms)</span><br>      <span class="sy-key">default_server_timeout</span>: <span class="sy-val">60</span>   <span class="sy-comment"># action server 默认超时 (s)</span><br>      <span class="sy-key">wait_for_service_timeout</span>: <span class="sy-val">1000</span> <span class="sy-comment"># 等待服务超时 (ms)</span></span></div>
+  <div class="annotation">
+    <strong>bt_loop_duration: 100ms (=10Hz)</strong> — 行为树每秒 tick 10 次。每次 tick 从根节点开始遍历树，执行当前活跃的节点。100ms 对园区低速场景足够；如果机器人速度更快 (>1m/s)，可能需要降到 50ms。<br>
+    <strong>global_frame: odom</strong> — ⚠️ 注意这里写的是 odom 而不是 map。因为当前 map=odom (静态 identity)，两者等价。如果将来启用 EKF (发布真正的 map→odom)，需要改为 map。<br>
+    <strong>default_server_timeout: 60s</strong> — 如果某个 action server (如 compute_path_to_pose) 在 60s 内无响应，行为树会超时并进入 recovery。
+  </div>
+</div>
+
+<div class="line-group">
+  <div class="yaml-line"><span class="ln">55-102</span><span class="code">      <span class="sy-key">plugin_lib_names</span>:<br>        - <span class="sy-str">nav2_compute_path_to_pose_action_bt_node</span><br>        - <span class="sy-str">nav2_follow_path_action_bt_node</span><br>        - <span class="sy-str">nav2_spin_action_bt_node</span><br>        - <span class="sy-str">nav2_wait_action_bt_node</span><br>        - <span class="sy-str">nav2_back_up_action_bt_node</span><br>        - <span class="sy-str">nav2_drive_on_heading_bt_node</span><br>        - <span class="sy-str">nav2_clear_costmap_service_bt_node</span><br>        - <span class="sy-str">nav2_is_stuck_condition_bt_node</span><br>        - <span class="sy-str">nav2_goal_reached_condition_bt_node</span><br>        <span class="sy-comment"># ... 共 47 个插件 (完整列表见源文件)</span></span></div>
+  <div class="annotation">
+    <strong>插件库注册</strong>。Nav2 的行为树使用插件机制 — 每个 BT 节点是一个动态加载的 .so 插件。这个列表告诉行为树引擎哪些插件可用。如果某个插件未在此注册，XML 行为树定义中使用它时会报错。<br>
+    常用的几个:<br>
+    • <code>nav2_compute_path_to_pose_action_bt_node</code> → 调用 planner_server 规划全局路径<br>
+    • <code>nav2_follow_path_action_bt_node</code> → 调用 controller_server 沿路径移动<br>
+    • <code>nav2_spin_action_bt_node</code> → 原地旋转 (recovery 行为之一)<br>
+    • <code>nav2_back_up_action_bt_node</code> → 后退 (recovery 行为之一)<br>
+    • <code>nav2_is_stuck_condition_bt_node</code> → 检测机器人是否卡住
+  </div>
+</div>
+
+</div></div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<h2 id="controller">3. Controller Server — DWB 局部规划器</h2>
+
+<div class="config-block block-controller">
+<div class="header"><span>controller_server (DWB Local Planner)</span><span class="badge">核心</span></div>
+<div class="body">
+
+<div class="section-note">
+  <strong>🎯 Controller Server 做什么？</strong> 它接收全局规划器生成的路径，然后根据当前传感器数据 (代价地图) 实时生成速度指令 (/cmd_vel)。本项目使用 <strong>DWB (Dynamic Window Approach 的 ROS2 重构版)</strong> — 它在速度空间采样大量候选轨迹，用多个评价函数 (critics) 打分，选最优轨迹执行。
+</div>
+
+<div class="line-group">
+  <div class="yaml-line"><span class="ln">114-122</span><span class="code">    <span class="sy-key">controller_frequency</span>: <span class="sy-val">10.0</span><br>    <span class="sy-key">min_x_velocity_threshold</span>: <span class="sy-val">0.001</span>    <span class="sy-comment"># 低于此值视为 x 方向停止</span><br>    <span class="sy-key">min_y_velocity_threshold</span>: <span class="sy-val">0.5</span>      <span class="sy-comment"># 低于此值视为 y 方向停止 (差速底盘无 y)</span><br>    <span class="sy-key">min_theta_velocity_threshold</span>: <span class="sy-val">0.001</span> <span class="sy-comment"># 低于此值视为角速度停止</span><br>    <span class="sy-key">failure_tolerance</span>: <span class="sy-val">0.3</span>              <span class="sy-comment"># 允许连续失败的最大时间 (s)</span><br>    <span class="sy-key">progress_checker_plugin</span>: <span class="sy-str">"progress_checker"</span><br>    <span class="sy-key">goal_checker_plugins</span>: [<span class="sy-str">"general_goal_checker"</span>]<br>    <span class="sy-key">controller_plugins</span>: [<span class="sy-str">"FollowPath"</span>]</span></div>
+  <div class="annotation">
+    <strong>controller_frequency: 10Hz</strong> — 控制器每秒运行 10 次。每次迭代: (1) 在速度空间采样 (vx, vtheta) 组合 → (2) 对每条采样轨迹前向模拟 sim_time 秒 → (3) 用 critics 打分 → (4) 发布得分最高的速度指令。<br>
+    <strong>failure_tolerance: 0.3s</strong> — 如果连续 0.3s 找不到有效轨迹 (所有轨迹都被障碍物拒绝)，控制器报 failure，触发行为树的 recovery 逻辑。<br>
+    <strong>min_y_velocity_threshold: 0.5</strong> — 故意设很大。因为差速底盘不能侧移 (max_vel_y=0)，所以 y 方向永远 "停止"，不会被阈值逻辑误判。
+  </div>
+</div>
+
+<div class="line-group">
+  <div class="yaml-line"><span class="ln">125-128</span><span class="code">    <span class="sy-key">progress_checker</span>:<br>      <span class="sy-key">plugin</span>: <span class="sy-str">"nav2_controller::SimpleProgressChecker"</span><br>      <span class="sy-key">required_movement_radius</span>: <span class="sy-val">0.5</span>    <span class="sy-comment"># 在时间窗口内必须移动的最小距离 (m)</span><br>      <span class="sy-key">movement_time_allowance</span>: <span class="sy-val">10.0</span>   <span class="sy-comment"># 时间窗口 (s)</span></span></div>
+  <div class="annotation"><strong>进度检查器 (Progress Checker)</strong> — 监控机器人是否真的在移动。如果 10s 内移动距离 < 0.5m，判定为 "卡住" (stuck)，触发控制器 failure → 行为树进入 recovery。</div>
+</div>
+
+<div class="line-group">
+  <div class="yaml-line"><span class="ln">135-139</span><span class="code">    <span class="sy-key">general_goal_checker</span>:<br>      <span class="sy-key">stateful</span>: <span class="sy-bool">True</span><br>      <span class="sy-key">plugin</span>: <span class="sy-str">"nav2_controller::SimpleGoalChecker"</span><br>      <span class="sy-key">xy_goal_tolerance</span>: <span class="sy-val">0.25</span>    <span class="sy-comment"># 到达目标的 XY 容忍半径 (m)</span><br>      <span class="sy-key">yaw_goal_tolerance</span>: <span class="sy-val">0.25</span>   <span class="sy-comment"># 到达目标的角度容忍 (rad)</span></span></div>
+  <div class="annotation">
+    <strong>目标检查器 (Goal Checker)</strong> — 判断机器人是否 "到达" 了目标。<br>
+    • <code>xy_goal_tolerance: 0.25m</code> — 距目标 25cm 以内就算到达。对园区场景足够 (不需要 cm 级精度)。<br>
+    • <code>yaw_goal_tolerance: 0.25rad (~14°)</code> — 到达后的最终朝向误差容忍。<br>
+    • <code>stateful: True</code> — 一旦判定到达，即使后来机器人又滑出容忍范围也不会 "反转到未到达" (防止在目标点附近抖动)。
+  </div>
+</div>
+
+<h3>3.1 DWB 速度与加速度限制</h3>
+
+<div class="line-group">
+  <div class="yaml-line"><span class="ln">141-165</span><span class="code">    <span class="sy-key">FollowPath</span>:<br>      <span class="sy-key">plugin</span>: <span class="sy-str">"dwb_core::DWBLocalPlanner"</span><br>      <span class="sy-key">debug_trajectory_details</span>: <span class="sy-bool">True</span>  <span class="sy-comment"># 发布调试话题 (打分详情)</span><br>      <span class="sy-comment"># ── 速度边界 ──</span><br>      <span class="sy-key">min_vel_x</span>: <span class="sy-val">0.0</span>       <span class="sy-key">max_vel_x</span>: <span class="sy-val">0.26</span>    <span class="sy-comment"># 前进 (m/s)</span><br>      <span class="sy-key">min_vel_y</span>: <span class="sy-val">0.0</span>       <span class="sy-key">max_vel_y</span>: <span class="sy-val">0.0</span>     <span class="sy-comment"># 侧移 — 差速=0</span><br>      <span class="sy-key">max_vel_theta</span>: <span class="sy-val">0.6</span>                        <span class="sy-comment"># 最大角速度 (rad/s)</span><br>      <span class="sy-key">min_speed_xy</span>: <span class="sy-val">0.0</span>     <span class="sy-key">max_speed_xy</span>: <span class="sy-val">0.26</span>  <span class="sy-comment"># 合速度限制</span><br>      <span class="sy-key">min_speed_theta</span>: <span class="sy-val">0.0</span>                       <span class="sy-comment"># 最小角速度</span><br>      <span class="sy-comment"># ── 加速度限制 ──</span><br>      <span class="sy-key">acc_lim_x</span>: <span class="sy-val">2.5</span>        <span class="sy-key">acc_lim_y</span>: <span class="sy-val">0.0</span>      <span class="sy-key">acc_lim_theta</span>: <span class="sy-val">3.2</span><br>      <span class="sy-key">decel_lim_x</span>: <span class="sy-val">-2.5</span>      <span class="sy-key">decel_lim_y</span>: <span class="sy-val">0.0</span>    <span class="sy-key">decel_lim_theta</span>: <span class="sy-val">-3.2</span><br>      <span class="sy-comment"># ── 采样分辨率 ──</span><br>      <span class="sy-key">vx_samples</span>: <span class="sy-val">10</span>         <span class="sy-key">vy_samples</span>: <span class="sy-val">5</span>      <span class="sy-key">vtheta_samples</span>: <span class="sy-val">10</span></span></div>
+  <div class="annotation">
+    <strong>max_vel_x: 0.26 m/s</strong> — 这是本项目最核心的速度参数。0.26 m/s ≈ 0.9 km/h，非常慢。原因:<br>
+    1. 园区场景不需要高速<br>
+    2. N100 上 STVL 3D 代价地图更新较慢，低速给 controller 更多反应时间<br>
+    3. 低速意味着更短的 sim_time 内采样的轨迹更短 → DWB 计算量更低<br><br>
+    <strong>acc_lim_x: 2.5 m/s²</strong> — 理论加速度上限。实际底盘能提供的加速度可能低于此值，这里设得较高是给 DWB 足够的速度选择空间。<br><br>
+    <strong>vx_samples: 10, vtheta_samples: 10</strong> — 每次迭代采样 10×10=100 条候选轨迹。在 N100 上这是合理的平衡 (更多采样 → 更平滑但更耗CPU)。之前在 Xavier NX 上曾减半到 5×5 以降低负载。
+  </div>
+</div>
+
+<h3>3.2 DWB 评价函数 (Critics)</h3>
+
+<div class="line-group">
+  <div class="yaml-line"><span class="ln">166-181</span><span class="code">      <span class="sy-key">sim_time</span>: <span class="sy-val">1.5</span>            <span class="sy-comment"># 前向模拟时间 (s)</span><br>      <span class="sy-key">linear_granularity</span>: <span class="sy-val">0.05</span>  <span class="sy-comment"># 沿轨迹采样点的间距 (m)</span><br>      <span class="sy-key">angular_granularity</span>: <span class="sy-val">0.025</span> <span class="sy-comment"># 角采样粒度 (rad)</span><br>      <span class="sy-key">transform_tolerance</span>: <span class="sy-val">0.5</span>  <span class="sy-comment"># TF 变换容忍时间 (s)</span><br>      <span class="sy-key">xy_goal_tolerance</span>: <span class="sy-val">0.25</span>    <span class="sy-comment"># 局部目标 XY 容忍 (m)</span><br>      <span class="sy-key">trans_stopped_velocity</span>: <span class="sy-val">0.25</span> <span class="sy-comment"># 判断"旋转到位"的速度阈值</span><br>      <span class="sy-key">short_circuit_trajectory_evaluation</span>: <span class="sy-bool">True</span>  <span class="sy-comment"># 短路评估: 遇到致命障碍立即跳过剩余打分</span><br>      <span class="sy-key">stateful</span>: <span class="sy-bool">True</span>         <span class="sy-comment"># 保持上一次的有效轨迹 (防止抖动)</span><br>      <span class="sy-key">critics</span>: [<span class="sy-str">"RotateToGoal"</span>, <span class="sy-str">"Oscillation"</span>, <span class="sy-str">"BaseObstacle"</span>, <span class="sy-str">"GoalAlign"</span>, <span class="sy-str">"PathAlign"</span>, <span class="sy-str">"PathDist"</span>, <span class="sy-str">"GoalDist"</span>]</span></div>
+  <div class="annotation">
+    <strong>sim_time: 1.5s</strong> — 每条候选轨迹向前模拟 1.5 秒 (在 max_vel_x=0.26 下约 39cm 的前向距离)。比默认值 (1.7s) 略短，减少计算量。<br>
+    <strong>short_circuit_trajectory_evaluation: True</strong> — 关键优化。正常流程对每条轨迹跑完所有 7 个 critic 再求和打分。开启短路后，如果 BaseObstacle critic 判定这条轨迹撞到障碍物，立即跳过剩余 critic 计算，直接标记为无效。大幅节省 CPU。<br>
+    <strong>stateful: True</strong> — 如果本周期所有新轨迹都较差，复用上周期的最优轨迹 (而非发送 0 速度)。防止短暂传感器噪声导致机器人急停。
+  </div>
+</div>
+
+<div class="insight">
+  <div class="insight-title">🧮 DWB Critics 详解 — 7 个评价函数的权重与作用</div>
+  <p>每条候选轨迹的总分 = Σ(critic_score × scale)。以下是本项目中的 7 个 critic (按 <code>critics</code> 数组顺序):</p>
+  <table style="width:100%;font-size:0.82rem;margin-top:0.5rem">
+    <tr><th>Critic</th><th>Scale</th><th>作用</th><th>高权重意味什么</th></tr>
+    <tr><td><code>RotateToGoal</code></td><td>8.0</td><td>奖励朝向目标点的旋转</td><td>机器人更积极地转向目标方向</td></tr>
+    <tr><td><code>Oscillation</code></td><td>— (binary)</td><td>抑制前后/左右来回振荡</td><td>二值判定: 振荡=无效轨迹</td></tr>
+    <tr><td><code>BaseObstacle</code></td><td>0.02</td><td>惩罚与障碍物碰撞的轨迹</td><td>值很小因为它是 boolean 安全判定 (碰到就死), scale 只影响未碰撞轨迹的相对排序</td></tr>
+    <tr><td><code>GoalAlign</code></td><td>8.0</td><td>奖励轨迹终点朝向与目标朝向一致</td><td>到达时机器人朝向正确</td></tr>
+    <tr><td><code>PathAlign</code></td><td>12.0</td><td>奖励轨迹与全局路径对齐</td><td>这是<strong>最高权重</strong> — 强调跟踪全局路径</td></tr>
+    <tr><td><code>PathDist</code></td><td>20.0</td><td>惩罚轨迹终点偏离全局路径的距离</td><td>真正定义了 "最优轨迹 = 最贴近路径"</td></tr>
+    <tr><td><code>GoalDist</code></td><td>16.0</td><td>奖励更接近最终目标点的轨迹</td><td>推动机器人向目标前进</td></tr>
+  </table>
+  <p style="margin-top:0.5rem"><strong>权重解读</strong>: PathDist(20) > GoalDist(16) > PathAlign(12) > RotateToGoal(8) = GoalAlign(8) >> BaseObstacle(0.02)。这个权重配置表达了: "安全第一 (BaseObstacle 是做/不做判定)，然后要紧贴全局路径 (PathDist+PathAlign 合计 32)，同时向目标前进 (GoalDist 16)。"</p>
+</div>
+
+<div class="line-group">
+  <div class="yaml-line"><span class="ln">172-181</span><span class="code">      <span class="sy-key">BaseObstacle.scale</span>: <span class="sy-val">0.02</span><br>      <span class="sy-key">PathAlign.scale</span>: <span class="sy-val">12.0</span><br>      <span class="sy-key">PathAlign.forward_point_distance</span>: <span class="sy-val">0.1</span>  <span class="sy-comment"># 对齐检查的前向距离</span><br>      <span class="sy-key">GoalAlign.scale</span>: <span class="sy-val">8.0</span><br>      <span class="sy-key">GoalAlign.forward_point_distance</span>: <span class="sy-val">0.1</span><br>      <span class="sy-key">PathDist.scale</span>: <span class="sy-val">20.0</span><br>      <span class="sy-key">GoalDist.scale</span>: <span class="sy-val">16.0</span><br>      <span class="sy-key">RotateToGoal.scale</span>: <span class="sy-val">8.0</span><br>      <span class="sy-key">RotateToGoal.slowing_factor</span>: <span class="sy-val">3.0</span>   <span class="sy-comment"># 接近目标时减速因子</span><br>      <span class="sy-key">RotateToGoal.lookahead_time</span>: <span class="sy-val">-1.0</span> <span class="sy-comment"># -1 = 自动计算</span></span></div>
+  <div class="annotation">
+    <strong>RotateToGoal.slowing_factor: 3.0</strong> — 当机器人接近目标点时，RotateToGoal critic 的权重会乘以这个因子逐渐增大。结果是: 接近目标时机器人更注重朝向对齐，而非速度。3.0 意味着接近目标时 "面朝目标方向" 的重要性是平时的 3 倍。<br>
+    <strong>RotateToGoal.lookahead_time: -1.0</strong> — 负值表示自动计算 lookahead 时间 (= sim_time / 2 = 0.75s)。这决定了 critic 评估机器人 0.75s 后是否朝向目标。
+  </div>
+</div>
+
+</div></div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<h2 id="local_costmap">4. Local Costmap — 局部代价地图</h2>
+
+<div class="config-block block-local">
+<div class="header"><span>local_costmap (局部代价地图)</span><span class="badge">核心</span></div>
+<div class="body">
+
+<div class="section-note">
+  <strong>📍 Local vs Global Costmap</strong>: Local costmap 是机器人周围的小窗口 (3m×3m)，以机器人为中心跟随移动。DWB 局部规划器只看 local costmap 来避障。Global costmap 覆盖更大范围 (20m×20m)，供全局规划器使用。两者都使用 STVL 插件从 3D LiDAR 生成 2D 代价。
+</div>
+
+<div class="line-group">
+  <div class="yaml-line"><span class="ln">185-196</span><span class="code">    <span class="sy-key">local_costmap</span>:<br>      <span class="sy-key">ros__parameters</span>:<br>        <span class="sy-key">update_frequency</span>: <span class="sy-val">2.0</span><br>        <span class="sy-key">publish_frequency</span>: <span class="sy-val">1.0</span><br>        <span class="sy-key">global_frame</span>: <span class="sy-str">odom</span><br>        <span class="sy-key">robot_base_frame</span>: <span class="sy-str">base_link</span><br>        <span class="sy-key">rolling_window</span>: <span class="sy-bool">true</span><br>        <span class="sy-key">width</span>: <span class="sy-val">3</span>       <span class="sy-comment"># 地图宽度 (m)</span><br>        <span class="sy-key">height</span>: <span class="sy-val">3</span>      <span class="sy-comment"># 地图高度 (m)</span><br>        <span class="sy-key">resolution</span>: <span class="sy-val">0.05</span> <span class="sy-comment"># 网格分辨率 (m/格)</span><br>        <span class="sy-key">robot_radius</span>: <span class="sy-val">0.22</span> <span class="sy-comment"># 机器人外切圆半径 (m)</span></span></div>
+  <div class="annotation">
+    <strong>update_frequency: 2Hz vs publish_frequency: 1Hz</strong> — 代价地图内部以 2Hz 处理新传感器数据 (更新底层 occupancy grid)，但只以 1Hz 发布可视化话题。这样 RViz 不会因高频刷新而卡顿，但内部避障判断用最新数据。<br>
+    <strong>width/height: 3m</strong> — 3m×3m 的局部窗口。在 max_vel_x=0.26 和 sim_time=1.5 下，DWB 最远看 0.39m 的轨迹，3m 窗口有足够余量。<br>
+    <strong>resolution: 0.05m</strong> — 每格 5cm。3m/0.05 = 60×60 = 3600 格。STVL 在这 3600 格上做 3D→2D 投影。<br>
+    <strong>robot_radius: 0.22m</strong> — 障碍物膨胀的基准。实际的膨胀量由 inflation_layer 的 inflation_radius 决定 (0.55m)。
+  </div>
+</div>
+
+<div class="line-group">
+  <div class="yaml-line"><span class="ln">196</span><span class="code">        <span class="sy-key">plugins</span>: [<span class="sy-str">"stvl_layer"</span>, <span class="sy-str">"inflation_layer"</span>]</span></div>
+  <div class="annotation"><strong>插件顺序很重要</strong>: stvl_layer 先运行 (标记障碍物 → 生成基础 costmap) → inflation_layer 后运行 (在障碍物周围膨胀出代价梯度)。Nav2 按 plugins 数组顺序依次调用每个插件的 process 方法。</div>
+</div>
+
+<div class="line-group">
+  <div class="yaml-line"><span class="ln">197-222</span><span class="code">        <span class="sy-key">stvl_layer</span>:<br>          <span class="sy-key">plugin</span>: <span class="sy-str">"spatio_temporal_voxel_layer/SpatioTemporalVoxelLayer"</span><br>          <span class="sy-key">enabled</span>: <span class="sy-bool">true</span><br>          <span class="sy-key">voxel_decay</span>: <span class="sy-val">3.0</span>            <span class="sy-comment"># 体素衰减时间 (s) ← 关键参数!</span><br>          <span class="sy-key">decay_model</span>: <span class="sy-val">0</span>              <span class="sy-comment"># 0=线性衰减, 1=指数衰减</span><br>          <span class="sy-key">voxel_size</span>: <span class="sy-val">0.1</span>             <span class="sy-comment"># 3D 体素边长 (m)</span><br>          <span class="sy-key">track_unknown_space</span>: <span class="sy-bool">true</span><br>          <span class="sy-key">unknown_threshold</span>: <span class="sy-val">15</span>      <span class="sy-comment"># 超过此观测次数才标记为 known</span><br>          <span class="sy-key">mark_threshold</span>: <span class="sy-val">0</span>          <span class="sy-comment"># 标记阈值: 0=第一次观测就标记</span><br>          <span class="sy-key">update_footprint_enabled</span>: <span class="sy-bool">true</span>  <span class="sy-comment"># 根据机器人 footprint 清除自身占据的体素</span><br>          <span class="sy-key">combination_method</span>: <span class="sy-val">1</span>     <span class="sy-comment"># 1=Maximum (体素取最高值投影到 2D)</span><br>          <span class="sy-key">origin_z</span>: <span class="sy-val">0.0</span>              <span class="sy-comment"># LiDAR 原点在 base_link 中的 Z 偏移</span><br>          <span class="sy-key">publish_voxel_map</span>: <span class="sy-bool">false</span>   <span class="sy-comment"># 不发布 3D 体素图 (省带宽)</span><br>          <span class="sy-key">transform_tolerance</span>: <span class="sy-val">0.5</span>  <span class="sy-comment"># TF 容忍时间</span><br>          <span class="sy-key">mapping_mode</span>: <span class="sy-bool">false</span>        <span class="sy-comment"># false=导航模式 (有衰减), true=建图模式 (永久)</span></span></div>
+  <div class="annotation">
+    <strong>voxel_decay: 3.0s</strong> — 这是 STVL 的<strong>核心参数</strong>。每个 3D 体素被观测到后，如果在 3 秒内没有被再次观测到，就会被衰减掉 (从 occupied → unknown → free)。为什么是 3 秒? 对低速 (0.26m/s) 机器人，3s 内移动 ~0.78m。如果某个障碍物在代价地图中 3s 没被更新，它很可能已经不在机器人前方了。比默认值 (15s) 短得多 → 代价地图更 "动态"，障碍物消失得更快。<br><br>
+    <strong>decay_model: 0 (线性衰减)</strong> — 体素占据值随时间线性下降。比指数衰减更可预测。线性衰减意味着障碍物按恒定速度 "淡出" 代价地图。<br><br>
+    <strong>voxel_size: 0.1m</strong> — 每个 3D 体素边长 10cm。比 2D 网格 (0.05m) 粗一倍，因为 3D 体素的存储 (OpenVDB) 在更粗粒度下效率最高。<br><br>
+    <strong>combination_method: 1 (Maximum)</strong> — 3D→2D 投影时，对应同一 2D 格的所有体素取最大值。比 Sum 更保守 (只要有一个体素认为有障碍物，2D 格就标记为障碍)。<br><br>
+    <strong>mapping_mode: false</strong> — 导航模式，体素会衰减。如果设为 true，体素永久保留，用于 SLAM 建图。
+  </div>
+</div>
+
+<div class="line-group">
+  <div class="yaml-line"><span class="ln">213-222</span><span class="code">          <span class="sy-key">observation_sources</span>: <span class="sy-str">livox_pointcloud</span><br>          <span class="sy-key">livox_pointcloud</span>:<br>            <span class="sy-key">topic</span>: <span class="sy-str">/livox/pointcloud2</span>   <span class="sy-comment"># 输入点云话题</span><br>            <span class="sy-key">sensor_frame</span>: <span class="sy-str">livox_frame</span>     <span class="sy-comment"># 传感器坐标系</span><br>            <span class="sy-key">data_type</span>: <span class="sy-str">PointCloud2</span>       <span class="sy-comment"># 数据类型</span><br>            <span class="sy-key">marking</span>: <span class="sy-bool">true</span>               <span class="sy-comment"># 标记障碍物 (有点云 → occupied)</span><br>            <span class="sy-key">clearing</span>: <span class="sy-bool">true</span>              <span class="sy-comment"># 清除障碍物 (射线穿过 → free)</span><br>            <span class="sy-key">obstacle_range</span>: <span class="sy-val">8.0</span>        <span class="sy-comment"># 障碍物检测最大距离 (m)</span><br>            <span class="sy-key">raytrace_range</span>: <span class="sy-val">10.0</span>       <span class="sy-comment"># 射线追踪清除最大距离 (m)</span><br>            <span class="sy-key">min_obstacle_height</span>: <span class="sy-val">0.1</span>  <span class="sy-comment"># 最低障碍物高度 (过滤地面反射)</span><br>            <span class="sy-key">max_obstacle_height</span>: <span class="sy-val">2.0</span>  <span class="sy-comment"># 最高障碍物高度 (忽略悬挂物)</span></span></div>
+  <div class="annotation">
+    <strong>obstacle_range: 8m vs raytrace_range: 10m</strong> — 8m 内的点云用于标记障碍物，8-10m 的点云只用于清除 (raytracing)。raytrace_range > obstacle_range 是标准做法: 远处的点更可能不准确，只用来清除 (证明"这里没有障碍物") 而非标记 (说"这里有障碍物")。<br>
+    <strong>min_obstacle_height: 0.1m vs max: 2.0m</strong> — 过滤 10cm 以下的地面反射和 2m 以上的悬挂树枝/标牌。只有 [0.1, 2.0] 高度范围的点云才被投影到代价地图。2.0m 是园区场景的合理天花板高度 (比车顶高，但过滤掉对导航无关的高空物体)。
+  </div>
+</div>
+
+<div class="line-group">
+  <div class="yaml-line"><span class="ln">223-227</span><span class="code">        <span class="sy-key">inflation_layer</span>:<br>          <span class="sy-key">plugin</span>: <span class="sy-str">"nav2_costmap_2d::InflationLayer"</span><br>          <span class="sy-key">cost_scaling_factor</span>: <span class="sy-val">3.0</span>  <span class="sy-comment"># 代价衰减指数</span><br>          <span class="sy-key">inflation_radius</span>: <span class="sy-val">0.55</span>   <span class="sy-comment"># 膨胀半径 (m)</span></span></div>
+  <div class="annotation">
+    <strong>inflation_radius: 0.55m</strong> — 每个障碍物格周围 0.55m 内生成递减的代价梯度。0.55 = robot_radius(0.22) + 安全余量(0.33)。为什么给 0.33m 额外余量? 因为 3D→2D 投影 + STVL 衰减机制导致障碍物边界有一定模糊，额外的膨胀确保机器人不会擦到障碍物。<br>
+    <strong>cost_scaling_factor: 3.0</strong> — 膨胀代价的衰减速率。值越大→代价衰减越快→有效膨胀范围越小。公式: exp(-1.0 × factor × (distance_from_obstacle / inscribed_radius))。3.0 意味着在 0.55m 边缘处的代价约为障碍物本身的 exp(-3.0×0.55/0.22) ≈ exp(-7.5) ≈ 0.05%，即基本无害。
+  </div>
+</div>
+
+</div></div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<h2 id="global_costmap">5. Global Costmap — 全局代价地图</h2>
+
+<div class="config-block block-global">
+<div class="header"><span>global_costmap (全局代价地图)</span><span class="badge">核心</span></div>
+<div class="body">
+
+<div class="section-note">
+  <strong>🗺️ 注意</strong>: 本项目是<strong>无地图导航 (mapless navigation)</strong>，global costmap 使用 rolling_window 模式 (非固定地图)。它像一个更大的 local costmap (20m×20m)，覆盖机器人周围 20m 范围，供全局规划器 (Navfn) 规划从当前位置到目标的完整路径。STVL 同样以衰减模式运行。
+</div>
+
+<div class="line-group">
+  <div class="yaml-line"><span class="ln">232-241</span><span class="code">      <span class="sy-key">update_frequency</span>: <span class="sy-val">1.0</span>     <span class="sy-comment"># 比 local 更低 — 全局路径不需要高频更新</span><br>      <span class="sy-key">publish_frequency</span>: <span class="sy-val">1.0</span><br>      <span class="sy-key">global_frame</span>: <span class="sy-str">odom</span>        <span class="sy-comment"># ⚠️ odom 非 map (当前 map=odom identity)</span><br>      <span class="sy-key">robot_base_frame</span>: <span class="sy-str">base_link</span><br>      <span class="sy-key">robot_radius</span>: <span class="sy-val">0.22</span><br>      <span class="sy-key">resolution</span>: <span class="sy-val">0.05</span><br>      <span class="sy-key">rolling_window</span>: <span class="sy-bool">true</span>    <span class="sy-comment"># 无地图模式: 窗口跟随机器人</span><br>      <span class="sy-key">width</span>: <span class="sy-val">20</span>                <span class="sy-comment"># 20m × 20m 窗口</span><br>      <span class="sy-key">height</span>: <span class="sy-val">20</span></span></div>
+  <div class="annotation">
+    <strong>rolling_window: true</strong> — 这是无地图导航的关键设置。代价地图窗口以机器人为中心移动，而不是加载一张固定的静态地图。20m×20m 在 resolution=0.05 下是 400×400=160,000 格，其中 STVL 维护的 3D 体素范围也一样大。<br>
+    <strong>update_frequency: 1.0Hz</strong> — 全局规划器不需要高频地图更新。路径规划 (Navfn) 通常 < 100ms 完成，1Hz 的地图刷新 + 5Hz 的规划频率意味着路径在代价地图更新后很快生成。<br>
+    <strong>global_frame: odom</strong> — 当前因为 map=odom (静态 identity) 所以用 odom。标准做法应该用 map。如果启用 EKF 后 map≠odom，需要改为 map。
+  </div>
+</div>
+
+<div class="line-group">
+  <div class="yaml-line"><span class="ln">244-270</span><span class="code">      <span class="sy-key">plugins</span>: [<span class="sy-str">"stvl_layer"</span>, <span class="sy-str">"inflation_layer"</span>]<br>      <span class="sy-key">stvl_layer</span>:<br>        <span class="sy-comment"># ... 与 local costmap 相同的 STVL 参数 ...</span><br>        <span class="sy-key">voxel_decay</span>: <span class="sy-val">30.0</span>   <span class="sy-comment"># ← 关键差异: 全局衰减慢得多!</span></span></div>
+  <div class="annotation">
+    <strong>voxel_decay: 30.0s (global) vs 3.0s (local)</strong> — 这是 global 和 local 代价地图最重要的区别:<br>
+    • Local (3s): 体素快速衰减 → 障碍物消失快 → 适合局部避障 (只关心眼前)<br>
+    • Global (30s): 体素衰减慢 → 障碍物保留更久 → 全局路径不会穿过机器人 30s 前看到的区域<br>
+    30s 意味着: 如果机器人以 0.26m/s 移动，30s 走 7.8m。全局代价地图中 7.8m 范围内的最新观测都被保留，确保全局路径不会规划到记忆中的障碍物上。
+  </div>
+</div>
+
+</div></div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<h2 id="stvl">6. STVL 插件核心参数对比总结</h2>
+
+<div class="insight">
+  <div class="insight-title">📊 STVL (SpatioTemporalVoxelLayer) — 本项目的技术核心</div>
+  <p>STVL 是 Nav2 的非标准代价地图插件，基于 <strong>OpenVDB</strong> 进行高效 3D 体素存储和时空衰减。与传统 2D VoxelLayer 的区别:</p>
+  <table style="width:100%;font-size:0.82rem;margin-top:0.5rem">
+    <tr><th>特性</th><th>传统 VoxelLayer (2D)</th><th>STVL (3D)</th></tr>
+    <tr><td>体素存储</td><td>自定义 2.5D 结构</td><td>OpenVDB (工业级稀疏体素库)</td></tr>
+    <tr><td>衰减机制</td><td>无 (障碍物永久保留直到被清除)</td><td>线性或指数衰减 (voxel_decay)</td></tr>
+    <tr><td>高度过滤</td><td>min/max 高度裁剪</td><td>min/max 高度 + 3D 体素投影</td></tr>
+    <tr><td>适用场景</td><td>静态环境 + 固定地图</td><td>动态环境 + 无地图导航</td></tr>
+    <tr><td>CPU 效率</td><td>较高</td><td>较高 (OpenVDB 稀疏存储)</td></tr>
+  </table>
+</div>
+
+<table>
+  <tr><th>参数</th><th>Local Costmap</th><th>Global Costmap</th><th>差异原因</th></tr>
+  <tr><td><code>voxel_decay</code></td><td>3.0s</td><td>30.0s</td><td>Local 快速遗忘; Global 长期记忆</td></tr>
+  <tr><td><code>voxel_size</code></td><td>0.1m</td><td>0.1m</td><td>相同 — N100 性能可承受</td></tr>
+  <tr><td><code>width × height</code></td><td>3m × 3m</td><td>20m × 20m</td><td>Local 只避障; Global 要规划整条路径</td></tr>
+  <tr><td><code>update_frequency</code></td><td>2.0 Hz</td><td>1.0 Hz</td><td>Local 需要更快响应动态障碍物</td></tr>
+  <tr><td><code>obstacle_range</code></td><td>8.0m</td><td>8.0m</td><td>相同 — LiDAR 的有效感知距离</td></tr>
+</table>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<h2 id="planner">7. Planner Server — 全局规划器</h2>
+
+<div class="config-block block-global">
+<div class="header"><span>planner_server (Navfn Global Planner)</span><span class="badge">核心</span></div>
+<div class="body">
+
+<div class="line-group">
+  <div class="yaml-line"><span class="ln">291-300</span><span class="code">    <span class="sy-key">planner_server</span>:<br>      <span class="sy-key">ros__parameters</span>:<br>        <span class="sy-key">expected_planner_frequency</span>: <span class="sy-val">5.0</span><br>        <span class="sy-key">planner_plugins</span>: [<span class="sy-str">"GridBased"</span>]<br>        <span class="sy-key">GridBased</span>:<br>          <span class="sy-key">plugin</span>: <span class="sy-str">"nav2_navfn_planner/NavfnPlanner"</span><br>          <span class="sy-key">tolerance</span>: <span class="sy-val">0.5</span>      <span class="sy-comment"># 路径规划目标容忍距离 (m)</span><br>          <span class="sy-key">use_astar</span>: <span class="sy-bool">false</span>   <span class="sy-comment"># false=Dijkstra算法, true=A*算法</span><br>          <span class="sy-key">allow_unknown</span>: <span class="sy-bool">true</span>  <span class="sy-comment"># 允许规划穿越未知区域</span></span></div>
+  <div class="annotation">
+    <strong>Navfn (NavFn)</strong> — ROS 导航栈的经典全局规划器。在 2D 代价地图上使用势场法 (potential field) 计算从起点到终点的最小代价路径。<br><br>
+    <strong>use_astar: false</strong> — 使用 Dijkstra 而非 A*。Dijkstra 保证找到全局最优路径 (代价最小)，但探索更多节点。在 20m×20m 的小地图上，Dijkstra 和 A* 的性能差距可忽略。A* 在有启发式 (如到目标的欧氏距离) 时更快，但对 U 形障碍物可能生成次优路径。<br><br>
+    <strong>tolerance: 0.5m</strong> — 规划路径的目标点允许偏离请求目标 0.5m。比 controller 的 xy_goal_tolerance (0.25m) 更宽松，因为全局路径不需要精确到 cm 级。<br><br>
+    <strong>allow_unknown: true</strong> — 在无地图导航中<strong>必须为 true</strong>。没有预建地图，大部分区域初始为 unknown。如果为 false，Navfn 只能在 known 区域规划 → 机器人无法移动。开启后，路径可以穿过 unknown 区域 (代价视为中等，低于障碍物但高于 free)。<br><br>
+    <strong>expected_planner_frequency: 5.0Hz</strong> — 规划器期望被调用的频率。实际调用频率由行为树控制 (仅在收到新目标或重规划时)。
+  </div>
+</div>
+
+</div></div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<h2 id="smoother">8. Smoother Server — 路径平滑器</h2>
+
+<div class="config-block block-smoother">
+<div class="header"><span>smoother_server (Simple Smoother)</span><span class="badge">辅助</span></div>
+<div class="body">
+
+<div class="line-group">
+  <div class="yaml-line"><span class="ln">302-310</span><span class="code">    <span class="sy-key">smoother_server</span>:<br>      <span class="sy-key">ros__parameters</span>:<br>        <span class="sy-key">smoother_plugins</span>: [<span class="sy-str">"simple_smoother"</span>]<br>        <span class="sy-key">simple_smoother</span>:<br>          <span class="sy-key">plugin</span>: <span class="sy-str">"nav2_smoother::SimpleSmoother"</span><br>          <span class="sy-key">tolerance</span>: <span class="sy-val">1.0e-10</span>   <span class="sy-comment"># 收敛容忍度</span><br>          <span class="sy-key">max_its</span>: <span class="sy-val">1000</span>       <span class="sy-comment"># 最大迭代次数</span><br>          <span class="sy-key">do_refinement</span>: <span class="sy-bool">True</span>  <span class="sy-comment"># 是否执行细化</span></span></div>
+  <div class="annotation">
+    <strong>SimpleSmoother</strong> — 对 Navfn 产出的折线路径进行平滑。原始 Navfn 路径由网格中心点连接而成 (45°/90° 拐角)，SimpleSmoother 使用迭代优化将路径点移向连续空间中的更低代价位置。<br>
+    <strong>tolerance: 1.0e-10</strong> — 非常小的收敛容忍度，意味着会跑满 1000 次迭代。对 200-400 个路径点的平滑在 N100 上 < 5ms，可以承受。<br>
+    <strong>do_refinement: True</strong> — 在初始平滑后再做一次细化。结果是一条更光滑、偏离障碍物更远的路径。
+  </div>
+</div>
+
+</div></div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<h2 id="behavior">9. Behavior Server — 恢复行为</h2>
+
+<div class="config-block block-behavior">
+<div class="header"><span>behavior_server (Recovery Behaviors)</span><span class="badge">辅助</span></div>
+<div class="body">
+
+<div class="section-note">
+  <strong>🔄 Recovery 行为是什么?</strong> 当 controller 报告 failure (找不到有效轨迹)，行为树调用 recovery 行为尝试解救。典型的 recovery 序列: Spin (原地旋转找新方向) → Backup (后退离开死胡同) → Wait (等待代价地图更新) → 重新规划。如果所有 recovery 都失败，导航任务被标记为失败。
+</div>
+
+<div class="line-group">
+  <div class="yaml-line"><span class="ln">312-335</span><span class="code">    <span class="sy-key">behavior_server</span>:<br>      <span class="sy-key">ros__parameters</span>:<br>        <span class="sy-key">costmap_topic</span>: <span class="sy-str">local_costmap/costmap_raw</span><br>        <span class="sy-key">footprint_topic</span>: <span class="sy-str">local_costmap/published_footprint</span><br>        <span class="sy-key">cycle_frequency</span>: <span class="sy-val">5.0</span>              <span class="sy-comment"># 行为循环频率</span><br>        <span class="sy-key">behavior_plugins</span>: [<span class="sy-str">"spin"</span>, <span class="sy-str">"backup"</span>, <span class="sy-str">"wait"</span>]<br>        <span class="sy-key">spin</span>:<br>          <span class="sy-key">plugin</span>: <span class="sy-str">"nav2_behaviors/Spin"</span><br>        <span class="sy-key">backup</span>:<br>          <span class="sy-key">plugin</span>: <span class="sy-str">"nav2_behaviors/BackUp"</span><br>        <span class="sy-key">wait</span>:<br>          <span class="sy-key">plugin</span>: <span class="sy-str">"nav2_behaviors/Wait"</span><br>        <span class="sy-key">global_frame</span>: <span class="sy-str">odom</span><br>        <span class="sy-key">robot_base_frame</span>: <span class="sy-str">base_link</span><br>        <span class="sy-key">transform_tolerance</span>: <span class="sy-val">0.5</span><br>        <span class="sy-key">simulate_ahead_time</span>: <span class="sy-val">2.0</span>    <span class="sy-comment"># 前向模拟时间</span><br>        <span class="sy-key">max_rotational_vel</span>: <span class="sy-val">1.0</span>    <span class="sy-comment"># recovery 时最大旋转速度</span><br>        <span class="sy-key">min_rotational_vel</span>: <span class="sy-val">0.4</span>    <span class="sy-comment"># recovery 时最小旋转速度</span><br>        <span class="sy-key">rotational_acc_lim</span>: <span class="sy-val">3.2</span>    <span class="sy-comment"># recovery 时旋转加速度上限</span></span></div>
+  <div class="annotation">
+    <strong>behavior_plugins: [spin, backup, wait]</strong> — 只注册了 3 种 recovery 行为 (drive_on_heading 和 assisted_teleop 虽定义了参数但未注册，不可用)。在行为树 XML 中，recovery 节点按 round_robin 方式依次尝试这三个行为。<br><br>
+    <strong>Spin</strong>: 原地旋转 1.57 rad (90°)，尝试找到不含障碍物的新朝向。执行时间取决于旋转速度。<br>
+    <strong>BackUp</strong>: 倒退一段距离 (默认 0.3m)，用于离开死胡同。<br>
+    <strong>Wait</strong>: 等待 1-5s，给代价地图时间更新 (STVL 衰减掉临时噪声)。<br><br>
+    <strong>max_rotational_vel: 1.0 rad/s</strong> — recovery 时旋转速度比正常导航 (max_vel_theta=0.6) 快，因为 recovery 需要快速改变朝向找到出路。保守场景可以降低此值。<br>
+    <strong>simulate_ahead_time: 2.0s</strong> — 在执行 backup 前，模拟 2s 后的机器人位置检查是否安全。防止倒退撞到后面看不见的障碍物。
+  </div>
+</div>
+
+</div></div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<h2 id="velocity">10. Velocity Smoother — 速度平滑器</h2>
+
+<div class="config-block block-controller">
+<div class="header"><span>velocity_smoother</span><span class="badge">辅助</span></div>
+<div class="body">
+
+<div class="section-note">
+  <strong>📉 为什么需要 Velocity Smoother?</strong> DWB 的输出可能在不同周期之间剧烈跳变 (上一帧选左转，下一帧选右转)。Velocity Smoother 在 /cmd_vel 下游施加加速度约束，确保实际发给底盘的速度指令平滑连续，防止急停急转损坏电机或导致打滑。
+</div>
+
+<div class="line-group">
+  <div class="yaml-line"><span class="ln">352-365</span><span class="code">    <span class="sy-key">velocity_smoother</span>:<br>      <span class="sy-key">ros__parameters</span>:<br>        <span class="sy-key">smoothing_frequency</span>: <span class="sy-val">10.0</span><br>        <span class="sy-key">scale_velocities</span>: <span class="sy-bool">False</span><br>        <span class="sy-key">feedback</span>: <span class="sy-str">"OPEN_LOOP"</span>   <span class="sy-comment"># 开环平滑 (不依赖里程计反馈)</span><br>        <span class="sy-key">max_velocity</span>: [<span class="sy-val">0.26</span>, <span class="sy-val">0.0</span>, <span class="sy-val">1.0</span>]    <span class="sy-comment"># [vx, vy, vtheta] 上限</span><br>        <span class="sy-key">min_velocity</span>: [<span class="sy-val">-0.26</span>, <span class="sy-val">0.0</span>, <span class="sy-val">-1.0</span>]   <span class="sy-comment"># [vx, vy, vtheta] 下限</span><br>        <span class="sy-key">max_accel</span>: [<span class="sy-val">2.5</span>, <span class="sy-val">0.0</span>, <span class="sy-val">3.2</span>]       <span class="sy-comment"># 加速度上限</span><br>        <span class="sy-key">max_decel</span>: [<span class="sy-val">-2.5</span>, <span class="sy-val">0.0</span>, <span class="sy-val">-3.2</span>]     <span class="sy-comment"># 减速度上限</span><br>        <span class="sy-key">odom_topic</span>: <span class="sy-str">"odom"</span>             <span class="sy-comment"># 里程计话题 (CLOSED_LOOP 时使用)</span><br>        <span class="sy-key">odom_duration</span>: <span class="sy-val">0.1</span>            <span class="sy-comment"># 里程计消息的有效时间窗口</span><br>        <span class="sy-key">deadband_velocity</span>: [<span class="sy-val">0.0</span>, <span class="sy-val">0.0</span>, <span class="sy-val">0.0</span>]  <span class="sy-comment"># 零死区 (不强制归零)</span><br>        <span class="sy-key">velocity_timeout</span>: <span class="sy-val">1.0</span>         <span class="sy-comment"># 输入指令超时后归零</span></span></div>
+  <div class="annotation">
+    <strong>feedback: OPEN_LOOP</strong> — 开环模式。只根据输入的速度指令序列做平滑，不读取实际里程计反馈。更简单，CPU 负载更低。CLOSED_LOOP 模式会读取 /odom 来补偿底盘的实际响应延迟，但需要里程计准确且低延迟。<br><br>
+    <strong>max_velocity[2]: 1.0 rad/s</strong> — 注意这里角速度上限 1.0 比 DWB 的 max_vel_theta (0.6) 更大。因为 DWB 已经限了 0.6，smoother 设 1.0 是为了不进一步收紧 DWB 的决定。smoother 只负责平滑，不负责速度限制 (加速/减速/极值除外)。<br><br>
+    <strong>deadband_velocity: [0,0,0]</strong> — 不设死区。如果有死区 (如 [0.01, 0, 0.01])，低于此值的指令会被强制归零，防止底盘在极低速下抖动。但 DWB 的 min_x_velocity_threshold 已经处理了停止判断，这里不需要重复。<br><br>
+    <strong>velocity_timeout: 1.0s</strong> — 如果 1s 内没有收到新的速度指令 (controller 挂了或行为树卡住)，自动发送 0 速度让机器人急停。安全关键参数!
+  </div>
+</div>
+
+</div></div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<h2 id="misc">11. 其余节点</h2>
+
+<div class="config-block block-misc">
+<div class="header"><span>map_server / map_saver / robot_state_publisher / waypoint_follower</span><span class="badge">辅助/未使用</span></div>
+<div class="body">
+
+<div class="line-group">
+  <div class="yaml-line"><span class="ln">276-289</span><span class="code">    <span class="sy-key">map_server</span>:    <span class="sy-comment"># 静态地图服务器 — 本项目无预建地图, 不使用</span><br>    <span class="sy-key">map_saver</span>:     <span class="sy-comment"># 保存地图 — 可用于保存 STVL 的体素地图</span><br>    <span class="sy-key">robot_state_publisher</span>:  <span class="sy-comment"># URDF→TF 发布器 — 本项目用 static TF, 不使用</span><br>    <span class="sy-key">waypoint_follower</span>: <span class="sy-comment"># 航点跟随器 — 可用于多目标点序列导航</span></span></div>
+  <div class="annotation">
+    <strong>map_server / map_saver</strong> — 传统 SLAM 工作流 (gmapping/cartographer → map_server 加载地图)。本项目用无地图导航 (mapless)，这两者不启动。<br>
+    <strong>waypoint_follower</strong> — 当需要机器人依次访问 A→B→C→D 四个航点时使用。目前只用单目标点导航 (navigate_to_pose)，但配置保留以备扩展。
+  </div>
+</div>
+
+</div></div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<h2 id="summary">12. 总结: 本配置的设计思路</h2>
+
+<div class="insight">
+  <div class="insight-title">🎯 设计哲学</div>
+  <p>本 <code>nav2_params.yaml</code> 是为 <strong>低速 (0.26 m/s)、无地图、3D LiDAR 园区导航</strong>场景定制的。与标准的 Nav2 示例配置 (如 turtlebot3) 有以下关键差异:</p>
+</div>
+
+<table>
+  <tr><th>方面</th><th>标准配置</th><th>本项目配置</th><th>原因</th></tr>
+  <tr>
+    <td>代价地图层</td>
+    <td>VoxelLayer + ObstacleLayer (2D)</td>
+    <td><strong>STVL SpatioTemporalVoxelLayer (3D)</strong></td>
+    <td>3D LiDAR → 2D 投影 + 衰减机制 = 无地图导航</td>
+  </tr>
+  <tr>
+    <td>voxel_decay (local)</td>
+    <td>不适用</td>
+    <td><strong>3s</strong></td>
+    <td>快速遗忘动态障碍物 — 适配低速的感知更新周期</td>
+  </tr>
+  <tr>
+    <td>voxel_decay (global)</td>
+    <td>不适用</td>
+    <td><strong>30s</strong></td>
+    <td>10× 慢于 local — 保留长期记忆用于路径规划</td>
+  </tr>
+  <tr>
+    <td>max_vel_x</td>
+    <td>0.26-0.5 m/s</td>
+    <td><strong>0.26 m/s</strong></td>
+    <td>园区场景上限; 降低算力需求</td>
+  </tr>
+  <tr>
+    <td>全局规划器</td>
+    <td>Navfn / Smac</td>
+    <td><strong>Navfn (Dijkstra)</strong></td>
+    <td>20m 窗口内 Dijkstra 足够快; 兼容 unknown 区域</td>
+  </tr>
+  <tr>
+    <td>costmap frame</td>
+    <td>map (需预建地图)</td>
+    <td><strong>odom</strong> (rolling_window=true)</td>
+    <td>无地图模式; 当前 map=odom 静态 identity</td>
+  </tr>
+  <tr>
+    <td>AMCL</td>
+    <td>启用</td>
+    <td><strong>已配置但未启用</strong></td>
+    <td>无 LaserScan; 定位由 FAST-LIO2 完成</td>
+  </tr>
+  <tr>
+    <td>DWB vx_samples</td>
+    <td>20</td>
+    <td><strong>10</strong></td>
+    <td>减半以减少 N100 CPU 负载</td>
+  </tr>
+  <tr>
+    <td>controller_frequency</td>
+    <td>20 Hz</td>
+    <td><strong>10 Hz</strong></td>
+    <td>低速下 10Hz 足够; 降低计算</td>
+  </tr>
+</table>
+
+<div class="insight">
+  <div class="insight-title">⚠️ 已知限制和改进方向</div>
+  <ul>
+    <li><strong>global_frame: odom 需改为 map</strong> — 当前因 map=odom 静态 identity 而不影响运行。一旦启用 EKF 进行 GPS 融合定位 (map≠odom)，必须将 global costmap 的 global_frame 从 odom 改为 map。</li>
+    <li><strong>allow_unknown: true</strong> — 无地图模式的必需设置。但这也意味着机器人可能规划穿过实际有障碍物但尚未被 LiDAR 观测到的区域。STVL 的 30s 衰减缓冲了一部分风险。</li>
+    <li><strong>No LaserScan for AMCL</strong> — 如果将来要用 AMCL 做全局重定位 (在已知地图中确定初始位姿)，需要添加一个 pointcloud_to_laserscan 节点将 /livox/pointcloud2 转为 /scan。</li>
+    <li><strong>voxel_decay 可能需要调优</strong> — 3s (local) 和 30s (global) 是当前值。如果发现障碍物消失太快 (机器人撞到没来得及衰减的障碍物) 或太慢 (代价地图中有大量 ghost 障碍物)，调整这些值。</li>
+  </ul>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- FOOTER -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<hr style="margin-top:3rem;border-color:var(--border)">
+<p style="font-size:0.8rem;color:var(--muted);text-align:center">
+  📄 源文件: carplanning_code/src/config/nav2_params.yaml (366 行) &middot; 生成: 2026-06-24 &middot; ROS2 Humble &middot; Intel N100<br>
+  本文件仅供学习参考，不修改实际配置。如需修改参数，请直接编辑 YAML 文件。
+</p>
+
+</body>
+</html>
